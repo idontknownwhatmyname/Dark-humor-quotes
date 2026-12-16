@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2026 年末厭世日曆（沉浸式圖案環境版）</title>
+  <title>2026 年末厭世日曆（沉浸式圖案 × 英文發音與靜音控制版）</title>
   <style>
     :root {
       --bg-color: #0e0e11;
@@ -14,6 +14,7 @@
       --accent-hover: #9965f4;
       --edu-accent: #03dac6;
       --fav-accent: #ffd54f;
+      --danger-accent: #cf6679;
       --border: rgba(255, 255, 255, 0.12);
     }
 
@@ -36,7 +37,6 @@
       overflow-x: hidden;
     }
 
-    /* 全螢幕動態環境光暈 */
     .ambient-glow {
       position: fixed;
       inset: 0;
@@ -54,7 +54,6 @@
         radial-gradient(circle at 80% 80%, rgba(0, 176, 255, 0.12) 0%, transparent 50%);
     }
 
-    /* 全螢幕斜向交錯圖案壁紙層 */
     .ambient-pattern {
       position: fixed;
       top: -20%;
@@ -83,7 +82,6 @@
       transform: scale(0.85) rotate(-10deg);
     }
 
-    /* 主卡片容器（毛玻璃質感讓背景圖案若隱若現） */
     .container {
       background-color: var(--card-bg);
       backdrop-filter: blur(16px);
@@ -100,7 +98,6 @@
       overflow: hidden;
     }
 
-    /* 卡片內右下角巨型浮水印圖騰 */
     .card-watermark {
       position: absolute;
       right: -18px;
@@ -114,13 +111,11 @@
       transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
-    /* 確保卡片內容在浮水印上方 */
-    .header-bar, .visual-stage, .content-main, .content-sub, .study-box, .action-bar, .nav-bar, .toast {
+    .header-bar, .visual-stage, .content-main, .audio-bar, .content-sub, .study-box, .action-bar, .nav-bar, .toast {
       position: relative;
       z-index: 1;
     }
 
-    /* 頂部控制列 */
     .header-bar {
       display: flex;
       justify-content: space-between;
@@ -186,7 +181,6 @@
       color: var(--edu-accent);
     }
 
-    /* 視覺記憶主圖示舞台 */
     .visual-stage {
       display: flex;
       flex-direction: column;
@@ -205,7 +199,6 @@
       border-color: rgba(3, 218, 198, 0.22);
     }
 
-    /* 舞台左右裝飾小圖示 */
     .stage-deco-left, .stage-deco-right {
       position: absolute;
       font-size: 1.3rem;
@@ -277,17 +270,78 @@
       border-radius: 12px;
     }
 
-    /* 主標題與內文 */
     .content-main {
       font-size: 1.22rem;
       line-height: 1.6;
       font-weight: 600;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       word-break: break-word;
-      min-height: 60px;
+      min-height: 54px;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    /* 英文語音與靜音控制列 */
+    .audio-bar {
+      display: none;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .btn-audio {
+      background: rgba(3, 218, 198, 0.14);
+      color: var(--edu-accent);
+      border: 1px solid rgba(3, 218, 198, 0.4);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-audio:hover:not(:disabled) {
+      background: rgba(3, 218, 198, 0.25);
+    }
+
+    .btn-audio.is-speaking {
+      background: var(--edu-accent);
+      color: #0b1918;
+      box-shadow: 0 0 12px rgba(3, 218, 198, 0.5);
+    }
+
+    .btn-stop {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-mute {
+      background: rgba(44, 44, 52, 0.9);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .btn-mute.is-muted {
+      background: rgba(207, 102, 121, 0.18);
+      color: var(--danger-accent);
+      border-color: rgba(207, 102, 121, 0.5);
     }
 
     .content-sub {
@@ -355,7 +409,7 @@
     }
 
     button:disabled {
-      opacity: 0.4;
+      opacity: 0.38;
       cursor: not-allowed;
       transform: none;
     }
@@ -420,12 +474,10 @@
 </head>
 <body>
 
-  <!-- 全螢幕環境流光與動態圖案壁紙 -->
   <div class="ambient-glow"></div>
   <div class="ambient-pattern" id="ambient-pattern" aria-hidden="true"></div>
 
   <div class="container">
-    <!-- 卡片內右下角巨型半透明浮水印 -->
     <div class="card-watermark" id="card-watermark" aria-hidden="true">🪼</div>
 
     <div class="header-bar">
@@ -436,7 +488,6 @@
       </div>
     </div>
 
-    <!-- 視覺圖示記憶區 -->
     <div class="visual-stage" id="visual-stage">
       <span class="stage-deco-left" id="deco-left">💀</span>
       <span class="stage-deco-right" id="deco-right">✨</span>
@@ -448,6 +499,15 @@
     </div>
 
     <div class="content-main" id="item-title">內容載入中...</div>
+
+    <!-- 英文語音與靜音控制按鈕列 -->
+    <div class="audio-bar" id="audio-bar">
+      <button class="btn-audio" id="btn-speak-normal" onclick="speakEnglish(1.0, this)">🔊 正常發音</button>
+      <button class="btn-audio" id="btn-speak-slow" onclick="speakEnglish(0.72, this)">🐢 慢速跟讀</button>
+      <button class="btn-stop" id="btn-speak-stop" onclick="stopSpeech()" title="立刻停止朗讀">⏹ 停止</button>
+      <button class="btn-mute" id="btn-mute-toggle" onclick="toggleMute()" title="切換防誤觸靜音鎖">🔔 音效開</button>
+    </div>
+
     <div class="content-sub" id="item-desc">說明載入中...</div>
     <div class="study-box" id="item-study">
       <span class="study-box-title">📚 暗黑英文學習筆記</span>
@@ -468,7 +528,6 @@
   </div>
 
   <script>
-    // 2026/12/16 - 2026/12/31 專屬每日 10 則不重複題庫（含專屬視覺圖示 icon 與記憶關鍵詞 cue）
     const scheduledDatabase = {
       "20261216": [
         { icon: "🪼", cue: "無腦生存專家", type: "💀 厭世冷知識", title: "水母沒有大腦與心臟，卻在地球上活了 6.5 億年。", desc: "嗆人用法：「別難過，水母沒有腦子也活得好好的，你一定也可以的。」" },
@@ -665,18 +724,114 @@
     };
 
     const STORAGE_KEY = 'sarcastic_daily_favorites_v1';
+    const MUTE_KEY = 'sarcastic_daily_muted_v1';
     let favorites = [];
+    let isMuted = false;
     let currentList = [];
     let currentIndex = 0;
 
-    // 動態更新全螢幕背景壁紙圖騰
+    function loadMuteState() {
+      try {
+        isMuted = localStorage.getItem(MUTE_KEY) === 'true';
+      } catch (e) {
+        isMuted = false;
+      }
+      updateMuteUI();
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      try {
+        localStorage.setItem(MUTE_KEY, String(isMuted));
+      } catch (e) {}
+      if (isMuted) {
+        stopSpeech();
+        showToast('🔇 已開啟靜音鎖（防誤觸發聲）');
+      } else {
+        showToast('🔔 已解除靜音，可點擊發音');
+      }
+      updateMuteUI();
+    }
+
+    function updateMuteUI() {
+      const muteBtn = document.getElementById('btn-mute-toggle');
+      const normalBtn = document.getElementById('btn-speak-normal');
+      const slowBtn = document.getElementById('btn-speak-slow');
+      const stopBtn = document.getElementById('btn-speak-stop');
+
+      if (!muteBtn) return;
+      if (isMuted) {
+        muteBtn.classList.add('is-muted');
+        muteBtn.innerText = '🔇 靜音中';
+        normalBtn.disabled = true;
+        slowBtn.disabled = true;
+        stopBtn.disabled = true;
+      } else {
+        muteBtn.classList.remove('is-muted');
+        muteBtn.innerText = '🔔 音效開';
+        normalBtn.disabled = false;
+        slowBtn.disabled = false;
+        stopBtn.disabled = false;
+      }
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      document.querySelectorAll('.btn-audio').forEach(btn => btn.classList.remove('is-speaking'));
+    }
+
+    function speakEnglish(rate, btnEl) {
+      if (isMuted) {
+        showToast('目前為靜音鎖定狀態，請先點「🔇 靜音中」解除');
+        return;
+      }
+      if (currentList.length === 0) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('你的瀏覽器不支援語音朗讀功能');
+        return;
+      }
+
+      stopSpeech();
+
+      const item = currentList[currentIndex];
+      let cleanText = item.title
+        .replace(/\[Name\]/gi, 'Alex')
+        .replace(/\[Boss\]/gi, 'the manager')
+        .replace(/\.\.\./g, '')
+        .trim();
+
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const preferredVoice = voices.find(v => v.lang === 'en-US' && (v.name.includes('Samantha') || v.name.includes('Google') || v.name.includes('Natural')))
+        || voices.find(v => v.lang.startsWith('en-'));
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+
+      if (btnEl) btnEl.classList.add('is-speaking');
+
+      utterance.onend = () => {
+        if (btnEl) btnEl.classList.remove('is-speaking');
+      };
+      utterance.onerror = () => {
+        if (btnEl) btnEl.classList.remove('is-speaking');
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
     function updateAmbientEnvironment(iconChar, isEng) {
       const patternEl = document.getElementById('ambient-pattern');
       const watermarkEl = document.getElementById('card-watermark');
       const decoLeft = document.getElementById('deco-left');
       const decoRight = document.getElementById('deco-right');
 
-      // 切換 body 顏色模式
       if (isEng) {
         document.body.classList.add('mode-english');
         decoLeft.innerText = '💬';
@@ -687,7 +842,6 @@
         decoRight.innerText = '⚡';
       }
 
-      // 填充全螢幕斜向交錯壁紙（約 90 個重複圖騰鋪滿螢幕）
       const secondaryIcon = isEng ? '🇬🇧' : '💀';
       let patternHtml = '';
       for (let i = 0; i < 96; i++) {
@@ -695,8 +849,6 @@
         patternHtml += `<span>${char}</span>`;
       }
       patternEl.innerHTML = patternHtml;
-
-      // 更新卡片右下角巨型浮水印
       watermarkEl.innerText = iconChar;
     }
 
@@ -774,6 +926,14 @@
     }
 
     function init() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.getVoices();
+        };
+      }
+
+      loadMuteState();
       loadFavorites();
 
       const today = new Date();
@@ -816,6 +976,7 @@
     }
 
     function loadSelectedView(key) {
+      stopSpeech();
       if (key === 'FAVORITES') {
         currentList = [...favorites];
       } else if (scheduledDatabase[key]) {
@@ -833,11 +994,13 @@
     }
 
     function renderCurrent() {
+      stopSpeech();
       const favBtn = document.getElementById('btn-fav');
       const copyBtn = document.getElementById('btn-copy');
       const prevBtn = document.getElementById('btn-prev');
       const nextBtn = document.getElementById('btn-next');
       const studyBox = document.getElementById('item-study');
+      const audioBar = document.getElementById('audio-bar');
       const iconEl = document.getElementById('item-icon');
       const cueEl = document.getElementById('item-cue');
 
@@ -850,6 +1013,7 @@
         document.getElementById('item-title').innerText = '還沒有收藏任何嗆人語錄喔！';
         document.getElementById('item-desc').innerText = '切換回任何一天的日期卡片，看到喜歡的冷知識或厭世英文時，按下「☆ 收藏語錄」就能把彈藥存進這裡。';
         studyBox.style.display = 'none';
+        audioBar.style.display = 'none';
 
         favBtn.disabled = true;
         favBtn.classList.remove('is-saved');
@@ -869,10 +1033,8 @@
       const isEng = item.type.includes('英文');
       const iconChar = item.icon || (isEng ? '🇬🇧' : '💀');
 
-      // 同步更新全螢幕背景圖案與色彩環境
       updateAmbientEnvironment(iconChar, isEng);
 
-      // 重新觸發圖示彈跳動畫
       iconEl.style.animation = 'none';
       void iconEl.offsetWidth;
       iconEl.style.animation = 'popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
@@ -883,6 +1045,13 @@
       document.getElementById('item-type').innerText = item.type;
       document.getElementById('item-title').innerText = item.title;
       document.getElementById('item-desc').innerText = item.desc;
+
+      if (isEng) {
+        audioBar.style.display = 'flex';
+        updateMuteUI();
+      } else {
+        audioBar.style.display = 'none';
+      }
 
       if (item.study) {
         document.getElementById('item-study-text').innerText = item.study;
