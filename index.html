@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026 年末厭世日曆（沉浸式圖案環境版）</title>
+  <style>
+    :root {
+      --bg-color: #0e0e11;
+      --card-bg: rgba(28, 28, 34, 0.86);
+      --text-main: #f0f0f5;
+      --text-muted: #9898a6;
+      --accent: #bb86fc;
+      --accent-hover: #9965f4;
+      --edu-accent: #03dac6;
+      --fav-accent: #ffd54f;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 全螢幕動態環境光暈 */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: 
+        radial-gradient(circle at 20% 20%, rgba(187, 134, 252, 0.16) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(124, 77, 255, 0.12) 0%, transparent 50%);
+      transition: all 0.6s ease;
+    }
+
+    body.mode-english .ambient-glow {
+      background: 
+        radial-gradient(circle at 20% 20%, rgba(3, 218, 198, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(0, 176, 255, 0.12) 0%, transparent 50%);
+    }
+
+    /* 全螢幕斜向交錯圖案壁紙層 */
+    .ambient-pattern {
+      position: fixed;
+      top: -20%;
+      left: -20%;
+      width: 140%;
+      height: 140%;
+      z-index: 0;
+      pointer-events: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 24px;
+      align-items: center;
+      justify-items: center;
+      transform: rotate(-12deg);
+      opacity: 0.085;
+      font-size: 2.6rem;
+      user-select: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .ambient-pattern span:nth-child(odd) {
+      transform: scale(1.15) rotate(10deg);
+    }
+
+    .ambient-pattern span:nth-child(even) {
+      transform: scale(0.85) rotate(-10deg);
+    }
+
+    /* 主卡片容器（毛玻璃質感讓背景圖案若隱若現） */
+    .container {
+      background-color: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 22px;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    /* 卡片內右下角巨型浮水印圖騰 */
+    .card-watermark {
+      position: absolute;
+      right: -18px;
+      bottom: 68px;
+      font-size: 9.5rem;
+      opacity: 0.07;
+      transform: rotate(-15deg);
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* 確保卡片內容在浮水印上方 */
+    .header-bar, .visual-stage, .content-main, .content-sub, .study-box, .action-bar, .nav-bar, .toast {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 頂部控制列 */
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .date-select {
+      font-size: 0.85rem;
+      color: var(--text-main);
+      background: rgba(42, 42, 50, 0.9);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+      max-width: 50%;
+    }
+
+    .date-select:hover, .date-select:focus {
+      border-color: var(--accent);
+    }
+
+    body.mode-english .date-select:hover, body.mode-english .date-select:focus {
+      border-color: var(--edu-accent);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fav-shortcut-btn {
+      font-size: 0.8rem;
+      color: var(--fav-accent);
+      background: rgba(255, 213, 79, 0.14);
+      border: 1px solid rgba(255, 213, 79, 0.4);
+      padding: 5px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .fav-shortcut-btn:hover {
+      background: rgba(255, 213, 79, 0.25);
+    }
+
+    .counter-badge {
+      font-size: 0.82rem;
+      color: var(--accent);
+      background: rgba(42, 42, 50, 0.9);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    body.mode-english .counter-badge {
+      color: var(--edu-accent);
+    }
+
+    /* 視覺記憶主圖示舞台 */
+    .visual-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 4px auto 16px;
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(187, 134, 252, 0.14), rgba(30, 30, 38, 0.4));
+      border: 1px solid rgba(187, 134, 252, 0.2);
+      position: relative;
+    }
+
+    body.mode-english .visual-stage {
+      background: linear-gradient(145deg, rgba(3, 218, 198, 0.14), rgba(30, 30, 38, 0.4));
+      border-color: rgba(3, 218, 198, 0.22);
+    }
+
+    /* 舞台左右裝飾小圖示 */
+    .stage-deco-left, .stage-deco-right {
+      position: absolute;
+      font-size: 1.3rem;
+      opacity: 0.28;
+      pointer-events: none;
+    }
+
+    .stage-deco-left {
+      left: 22px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-18deg);
+    }
+
+    .stage-deco-right {
+      right: 22px;
+      top: 50%;
+      transform: translateY(-50%) rotate(18deg);
+    }
+
+    .icon-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: rgba(36, 36, 44, 0.95);
+      border: 2px solid rgba(187, 134, 252, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.7rem;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      margin-bottom: 10px;
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    body.mode-english .icon-circle {
+      border-color: rgba(3, 218, 198, 0.45);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75) rotate(-8deg); opacity: 0.5; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: bold;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    body.mode-english .tag {
+      color: var(--edu-accent);
+    }
+
+    .keyword-pill {
+      font-size: 0.75rem;
+      color: #d4d4dc;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px 10px;
+      border-radius: 12px;
+    }
+
+    /* 主標題與內文 */
+    .content-main {
+      font-size: 1.22rem;
+      line-height: 1.6;
+      font-weight: 600;
+      margin-bottom: 14px;
+      word-break: break-word;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .content-sub {
+      font-size: 0.94rem;
+      line-height: 1.65;
+      color: #dcdce2;
+      background: rgba(20, 20, 26, 0.65);
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      text-align: left;
+      border-left: 3px solid var(--accent);
+      white-space: pre-line;
+    }
+
+    body.mode-english .content-sub {
+      border-left-color: var(--edu-accent);
+    }
+
+    .study-box {
+      font-size: 0.86rem;
+      line-height: 1.6;
+      color: #b8ece6;
+      background: rgba(18, 36, 35, 0.72);
+      padding: 13px 15px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      text-align: left;
+      border-left: 3px solid var(--edu-accent);
+      white-space: pre-line;
+      display: none;
+    }
+
+    .study-box-title {
+      font-weight: 700;
+      color: var(--edu-accent);
+      margin-bottom: 4px;
+      display: block;
+      font-size: 0.84rem;
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .nav-bar {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #121212;
+      flex: 1;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    body.mode-english .btn-primary {
+      background-color: var(--edu-accent);
+      color: #0b1918;
+    }
+
+    body.mode-english .btn-primary:hover:not(:disabled) {
+      background-color: #00bfa5;
+    }
+
+    .btn-secondary {
+      background-color: rgba(44, 44, 52, 0.9);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      flex: 1;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: rgba(58, 58, 68, 0.95);
+    }
+
+    .btn-fav {
+      background-color: rgba(44, 44, 52, 0.9);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      flex: 1;
+    }
+
+    .btn-fav:hover:not(:disabled) {
+      border-color: var(--fav-accent);
+      color: var(--fav-accent);
+    }
+
+    .btn-fav.is-saved {
+      background-color: rgba(255, 213, 79, 0.16);
+      color: var(--fav-accent);
+      border-color: var(--fav-accent);
+    }
+
+    .toast {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--edu-accent);
+      height: 20px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 全螢幕環境流光與動態圖案壁紙 -->
+  <div class="ambient-glow"></div>
+  <div class="ambient-pattern" id="ambient-pattern" aria-hidden="true"></div>
+
+  <div class="container">
+    <!-- 卡片內右下角巨型半透明浮水印 -->
+    <div class="card-watermark" id="card-watermark" aria-hidden="true">🪼</div>
+
+    <div class="header-bar">
+      <select class="date-select" id="date-selector" onchange="onDateChange()" aria-label="選擇日期或收藏夾"></select>
+      <div class="header-right">
+        <button class="fav-shortcut-btn" id="fav-shortcut" onclick="jumpToFavorites()" title="查看我的收藏夾">⭐ 0</button>
+        <div class="counter-badge" id="item-counter">1 / 10</div>
+      </div>
+    </div>
+
+    <!-- 視覺圖示記憶區 -->
+    <div class="visual-stage" id="visual-stage">
+      <span class="stage-deco-left" id="deco-left">💀</span>
+      <span class="stage-deco-right" id="deco-right">✨</span>
+      <div class="icon-circle" id="item-icon">🪼</div>
+      <div class="tag-row">
+        <span class="tag" id="item-type">分類</span>
+        <span class="keyword-pill" id="item-cue">記憶關鍵詞</span>
+      </div>
+    </div>
+
+    <div class="content-main" id="item-title">內容載入中...</div>
+    <div class="content-sub" id="item-desc">說明載入中...</div>
+    <div class="study-box" id="item-study">
+      <span class="study-box-title">📚 暗黑英文學習筆記</span>
+      <span id="item-study-text"></span>
+    </div>
+    
+    <div class="action-bar">
+      <button class="btn-fav" id="btn-fav" onclick="toggleFavorite()">☆ 收藏語錄</button>
+      <button class="btn-secondary" id="btn-copy" onclick="copyText()">📋 複製嗆人</button>
+    </div>
+
+    <div class="nav-bar">
+      <button class="btn-secondary" id="btn-prev" onclick="prevItem()">⬅ 上一則</button>
+      <button class="btn-primary" id="btn-next" onclick="nextItem()">下一則 ➡</button>
+    </div>
+
+    <div class="toast" id="toast-msg">提示訊息</div>
+  </div>
+
+  <script>
+    // 2026/12/16 - 2026/12/31 專屬每日 10 則不重複題庫（含專屬視覺圖示 icon 與記憶關鍵詞 cue）
+    const scheduledDatabase = {
+      "20261216": [
+        { icon: "🪼", cue: "無腦生存專家", type: "💀 厭世冷知識", title: "水母沒有大腦與心臟，卻在地球上活了 6.5 億年。", desc: "嗆人用法：「別難過，水母沒有腦子也活得好好的，你一定也可以的。」" },
+        { icon: "📩", cue: "往上滑不會？", type: "🇬🇧 厭世英文教學", title: "Per my last email, ...", desc: "字面意思：根據我上一封信。\n真實翻譯：「你眼睛是有什麼問題？我上次不是寫得很清楚了嗎，自己往上滑不會？」", study: "• 關鍵字：per (prep.) 依照、根據（商業書信正式介系詞，比 according to 更精簡冷酷）。\n• 進階替換：As previously stated, ...（如前所述⋯⋯）" },
+        { icon: "🦥", cue: "慢到餓死", type: "💀 厭世冷知識", title: "樹懶的消化速度極慢，有時會在「肚子裡裝滿食物」的狀態下活活餓死。", desc: "嗆人用法：「你做事的效率跟樹懶的腸胃一樣，等消化完都已經來不及了。」" },
+        { icon: "🙂", cue: "假面問候", type: "🇬🇧 厭世英文教學", title: "I hope this email finds you well.", desc: "字面意思：希望這封信寄到時你一切安好。\n真實翻譯：「其實我根本不在乎你好不好，這只是我要催你交件的客套開場白。」", study: "• 句型解析：find + 受詞 + 形容詞（發現某人處於⋯⋯狀態）。\n• 厭世冷知識：西方上班族看到這句通常會自動腦補成 \"I hope this email doesn't find me at all\"（希望這封信根本找不到我）。" },
+        { icon: "🐡", cue: "百萬分之一", type: "💀 厭世冷知識", title: "翻車魚一次產下 3 億顆卵，但最終能長大成魚的機率只有百萬分之一。", desc: "嗆人用法：「就算你提出 3 億個想法，最後能用的大概也跟翻車魚的存活率差不多。」" },
+        { icon: "🤐", cue: "知道了閉嘴", type: "🇬🇧 厭世英文教學", title: "Noted with thanks.", desc: "字面意思：已收到，謝謝。\n真實翻譯：「知道了，閉嘴吧，我不想再跟你浪費一秒鐘討論這件事。」", study: "• 語氣差異：加上 with thanks 勉強保留一絲禮貌；如果只回單字 \"Noted.\"，代表對方已經在爆炸邊緣。\n• 單字：note (v.) 注意到、記錄下來。" },
+        { icon: "🟫", cue: "方塊便便", type: "💀 厭世冷知識", title: "袋熊的大便是正立方體的，這樣才不會滾走，方便用來標記領地。", desc: "嗆人用法：「連袋熊拉出來的東西都比你的人生規劃還要方正有條理。」" },
+        { icon: "🔄", cue: "無限期延後", type: "🇬🇧 厭世英文教學", title: "Let's circle back on this later.", desc: "字面意思：我們晚點再回來討論這個。\n真實翻譯：「這提議爛透了，但我現在不想當面打你臉，希望我們永遠不要再提起。」", study: "• 核心片語：circle back（繞回來重新討論），是歐美職場最經典的「拖延黑話（Corporate Jargon）」。\n• 實戰例句：Let's put this in the parking lot and circle back next quarter.（先把這點擱置，下季再說。）" },
+        { icon: "🐨", cue: "平滑大腦", type: "💀 厭世冷知識", title: "無尾熊的大腦表面幾乎完全光滑，把尤加利葉摘下來放盤子上牠就認不出來了。", desc: "嗆人用法：「你的大腦平滑度大概跟無尾熊不相上下，換個方式問你就當機了。」" },
+        { icon: "🎯", cue: "準備被打臉", type: "🇬🇧 厭世英文教學", title: "Correct me if I'm wrong, ...", desc: "字面意思：如果我錯了請糾正我。\n真實翻譯：「我百分之百確定我是對的，你就是那個搞砸一切的笨蛋，有種你反駁。」", study: "• 語用技巧：表面上給對方台階下（humble-brag / passive-aggressive），實際上後面通常緊接證據確鑿的打臉內容。\n• 範例：Correct me if I'm wrong, but wasn't the deadline yesterday?" }
+      ],
+      "20261217": [
+        { icon: "🐠", cue: "記憶力打臉", type: "💀 厭世冷知識", title: "金魚的記憶力其實不只 7 秒，牠們能記住事情長達好幾個月。", desc: "嗆人用法：「別再說自己像金魚了，連金魚的記憶力都比你好，別拿牠當藉口。」" },
+        { icon: "⏰", cue: "死亡倒數催件", type: "🇬🇧 厭世英文教學", title: "Friendly reminder...", desc: "字面意思：友善提醒⋯⋯\n真實翻譯：「這已經是我第 N 次催你了，我的耐心已經耗盡，再不交你就死定了。」", study: "• 職場潛規則：前面加了 \"Friendly\"（友善的）或 \"Gentle\"（溫柔的），通常代表一點都不友善。\n• 升級版警告：Gentle reminder that this is now overdue.（溫馨提醒，這已經逾期囉。）" },
+        { icon: "🍌", cue: "一半香蕉基因", type: "💀 厭世冷知識", title: "人類與香蕉的 DNA 有大約 50% 到 60% 是相同的。", desc: "嗆人用法：「考量到我們跟香蕉有一半基因相同，你今天表現得像根香蕉其實也很合理。」" },
+        { icon: "🤨", cue: "荒謬至極", type: "🇬🇧 厭世英文教學", title: "That's a very interesting perspective.", desc: "字面意思：這是一個非常有趣的觀點。\n真實翻譯：「這是我這輩子聽過最荒謬的鬼話，但我現在懶得跟你吵。」", study: "• 單字：perspective (n.) 觀點、視角。\n• 暗黑用法：在英美文化中，\"interesting\" 經常被用來委婉取代 \"weird\"（怪異）或 \"stupid\"（愚蠢）。" },
+        { icon: "🦩", cue: "眼大腦小", type: "💀 厭世冷知識", title: "鴕鳥的眼睛比牠的大腦還要大。", desc: "嗆人用法：「你跟鴕鳥滿像的，整天東張西望看熱鬧，但就是不肯動一下腦子。」" },
+        { icon: "📝", cue: "白紙黑字證據", type: "🇬🇧 厭世英文教學", title: "As discussed earlier, ...", desc: "字面意思：如稍早所討論的⋯⋯\n真實翻譯：「我們剛剛不是才講好嗎？你現在失憶還是想反悔？」", study: "• 文法重點：As + 過去分詞（As discussed / As mentioned / As agreed），用來當作證據留存（CYA: Cover Your Ass）。\n• 實用句型：As agreed in our meeting, you will handle the report." },
+        { icon: "⭐", cue: "把胃吐出來", type: "💀 厭世冷知識", title: "海星沒有大腦，進食時會把胃翻出體外消化食物。", desc: "嗆人用法：「有些人講話就像海星吃飯一樣，沒經過大腦就直接把垃圾全吐出來。」" },
+        { icon: "🗑️", cue: "直接丟垃圾桶", type: "🇬🇧 厭世英文教學", title: "I'll take that into consideration.", desc: "字面意思：我會把這點納入考量。\n真實翻譯：「我聽到了，然後我會直接把這個建議丟進垃圾桶，謝謝。」", study: "• 核心片語：take [something] into consideration / account（把某事納入考慮）。\n• 拒絕套路：只說會「考慮」，完全不承諾執行時間或下一步，就是最標準的軟釘子。" },
+        { icon: "🦟", cue: "吸完血還尿尿", type: "💀 厭世冷知識", title: "蚊子吸完血後，通常會順便在皮膚上撒一泡尿來騰出肚子空間。", desc: "嗆人用法：「有些人就像蚊子一樣，佔盡你的便宜之後，還要留下一堆爛攤子給你收拾。」" },
+        { icon: "⏳", cue: "被迫繼續等", type: "🇬🇧 厭世英文教學", title: "Thanks for your patience.", desc: "字面意思：感謝您的耐心等待。\n真實翻譯：「我知道拖很久了，但我也沒辦法，你除了繼續等以外還能怎樣？」", study: "• 單字辨析：patience (n.) 耐心；patient (adj.) 有耐心的 / (n.) 病人。\n• 心理戰術：直接假設對方「很有耐心」，讓對方不好意思再繼續發脾氣催促。" }
+      ],
+      "20261218": [
+        { icon: "🐧", cue: "石頭求婚", type: "💀 厭世冷知識", title: "公企鵝會用精挑細選的小石頭向母企鵝求婚，但有時會因為搶石頭大打出手。", desc: "嗆人用法：「連企鵝都知道求偶要送對禮物，你卻只會送別人白眼跟麻煩。」" },
+        { icon: "👻", cue: "你到底死了沒", type: "🇬🇧 厭世英文教學", title: "Just checking in on this.", desc: "字面意思：只是來確認一下這件事的進度。\n真實翻譯：「你到底死了沒？這件事已經過了死線很久了，給個交代好嗎？」", study: "• 核心片語：check in on [something/someone]（追蹤確認某事進度或某人近況）。\n• 語氣軟化詞：加上 \"Just\" 是為了裝作自己很隨意、沒有在施壓。" },
+        { icon: "🦈", cue: "比樹木還古老", type: "💀 厭世冷知識", title: "鯊魚在地球上出現的時間，比樹木跟北極星還要早。", desc: "嗆人用法：「你拖延這份報告的時間，感覺快要比鯊魚在地球上的歷史還要久了。」" },
+        { icon: "⚠️", cue: "下不為例警告", type: "🇬🇧 厭世英文教學", title: "Going forward, ...", desc: "字面意思：展望未來⋯⋯\n真實翻譯：「這次就算了，下次你敢再犯同樣的低級錯誤你就完了。」", study: "• 商用副詞片語：Going forward = From now on（從現在起），語氣比 from now on 更具企業制度感與警告意味。\n• 例句：Going forward, please submit all requests 48 hours in advance." },
+        { icon: "👱‍♀️", cue: "塑膠也有全名", type: "💀 厭世冷知識", title: "芭比娃娃的全名其實是 Barbara Millicent Roberts。", desc: "嗆人用法：「連塑膠娃娃都有完整的中間名跟背景設定，你的自我介紹卻還是空洞到不行。」" },
+        { icon: "💣", cue: "爛攤子甩回去", type: "🇬🇧 厭世英文教學", title: "Please advise.", desc: "字面意思：請給予建議或指示。\n真實翻譯：「這爛攤子是你捅出來的，現在你要我怎麼收尾？快給我想辦法！」", study: "• 單字辨析：advise (v.) 建議、通知（結尾發 /z/ 音）；advice (n.) 建議（不可數名詞，結尾發 /s/ 音）。\n• 甩鍋神句：把球直接丟回對方場上的標準結尾。" },
+        { icon: "🦦", cue: "睡覺手牽手", type: "💀 厭世冷知識", title: "海獺睡覺時會手牽手，避免被海浪沖散。", desc: "嗆人用法：「連海獺都知道要互相扶持，只有你專門在關鍵時刻放生隊友。」" },
+        { icon: "🥊", cue: "毫無尊重開電", type: "🇬🇧 厭世英文教學", title: "With all due respect, ...", desc: "字面意思：恕我直言，帶著應有的尊重⋯⋯\n真實翻譯：「我接下來要說的話完全沒有要尊重你的意思，準備好被我電吧。」", study: "• 關鍵字：due (adj.) 應得的、恰當的（All due respect = 你應得的那份尊重，言下之意就是「你其實不值得多少尊重」）。\n• 例句：With all due respect, that makes zero sense." },
+        { icon: "🎓", cue: "比帝國還老", type: "💀 厭世冷知識", title: "牛津大學的歷史比阿茲特克帝國還要悠久。", desc: "嗆人用法：「人類幾百年前就在牛津研究高深學問了，你現在連簡單的規則都看不懂。」" },
+        { icon: "🙉", cue: "別再來煩我", type: "🇬🇧 厭世英文教學", title: "Let me know if you have any questions.", desc: "字面意思：如果你有任何問題請讓我知道。\n真實翻譯：「我已經寫得夠白話了，拜託你不要再來煩我，自己看懂好嗎？」", study: "• 句型替換：如果真的歡迎發問會說 \"Feel free to ask\"；冷漠結尾則用 \"Let me know if anything is unclear.\"" }
+      ],
+      "20261219": [
+        { icon: "🍯", cue: "三千年都不壞", type: "💀 厭世冷知識", title: "蜂蜜永遠不會變質，考古學家在古埃及墓穴找到的 3000 年前蜂蜜依然能吃。", desc: "嗆人用法：「連三千年前的蜂蜜都還沒壞，你的工作熱情卻撐不過三天。」" },
+        { icon: "🗡️", cue: "準備講真話", type: "🇬🇧 厭世英文教學", title: "To be perfectly honest, ...", desc: "字面意思：老實說⋯⋯\n真實翻譯：「我前面說的客套話全都是騙你的，現在才要講讓你難堪的真話。」", study: "• 慣用語縮寫：在 Slack 或 Teams 聊天中常簡寫為 \"TBH\"（To be honest）。\n• 語氣加強：加入 perfectly / brutally（Brutally honest = 殘酷地老實說）。" },
+        { icon: "🪳", cue: "無頭也能活", type: "💀 厭世冷知識", title: "蟑螂在沒有頭的情況下，依然可以存活長達一個星期，最後是因為無法喝水而渴死。", desc: "嗆人用法：「你不用大腦也能照常過日子的能力，簡直跟斷頭蟑螂不相上下。」" },
+        { icon: "🤷", cue: "懶得驗證隨便", type: "🇬🇧 厭世英文教學", title: "That makes sense.", desc: "字面意思：這很合理。\n真實翻譯：「我懶得去驗證你說的是真是假，反正隨便啦，就當作是這樣吧。」", study: "• 實用片語：make sense（合理、講得通）。\n• 敷衍變形：\"Fair enough.\"（也行吧、算你有理），常用於不想繼續爭辯時的句點。" },
+        { icon: "👨‍🚀", cue: "太空流不出淚", type: "💀 厭世冷知識", title: "太空人在太空中無法哭泣，因為沒有重力，眼淚不會流下來只會積在眼眶。", desc: "嗆人用法：「如果你很想哭卻流不出眼淚，不是因為你堅強，只是因為你心裡太真空。」" },
+        { icon: "📣", cue: "拉主管公開處刑", type: "🇬🇧 厭世英文教學", title: "I'm looping in [Name] here.", desc: "字面意思：我把某人加進這封信的討論串裡。\n真實翻譯：「我受夠你一直裝死了，現在我要把主管拉進來公開處刑你。」", study: "• 核心片語：loop someone in（把某人拉進資訊圈/討論串中）；反義詞為 keep someone out of the loop（把某人排除在外）。" },
+        { icon: "🐙", cue: "九個大腦", type: "💀 厭世冷知識", title: "章魚有三顆心臟、九個大腦，而且血液是藍色的。", desc: "嗆人用法：「章魚有九個大腦都這麼低調，你只有一個還整天拿出來秀下限。」" },
+        { icon: "🙄", cue: "謝謝你找麻煩", type: "🇬🇧 厭世英文教學", title: "Thanks for bringing this to my attention.", desc: "字面意思：感謝你讓我注意到這件事。\n真實翻譯：「又多了一件鳥事要處理，真謝謝你這個大嘴巴幫我找麻煩。」", study: "• 核心片語：bring [something] to someone's attention（引起某人對某事的注意），常用於回報 bug 或客訴問題。" },
+        { icon: "🦄", cue: "不存在的國寶", type: "💀 厭世冷知識", title: "蘇格蘭的官方代表動物是「獨角獸」。", desc: "嗆人用法：「連根本不存在的獨角獸都能當國寶，你提出的方案卻比神話還要不切實際。」" },
+        { icon: "👀", cue: "一個字都沒動？", type: "🇬🇧 厭世英文教學", title: "Any updates on this?", desc: "字面意思：這件事有任何最新進度嗎？\n真實翻譯：「我猜你根本一個字都還沒動，對吧？」", study: "• 精簡語氣：連完整的 \"Do you have\" 都省略掉，只丟出名詞片語，代表催促感極強。" }
+      ],
+      "20261220": [
+        { icon: "🦛", cue: "粉紅色防曬汗", type: "💀 厭世冷知識", title: "河馬的汗水是粉紅色的，具有天然防曬與抗菌功能。", desc: "嗆人用法：「河馬流個汗都能自帶防曬機能，你忙得滿頭大汗卻一點產值也沒有。」" },
+        { icon: "🌊", cue: "石沉大海預告", type: "🇬🇧 厭世英文教學", title: "I'll keep you posted.", desc: "字面意思：我會隨時向你報告最新消息。\n真實翻譯：「等我想到再說，如果你沒再來問我，這件事就會石沉大海。」", study: "• 核心片語：keep someone posted / updated（隨時通知某人最新進度）。\n• 起源：源自早期驛站（post）隨時傳遞最新信件消息的用法。" },
+        { icon: "🎮", cue: "1889 年任天堂", type: "💀 厭世冷知識", title: "美國任天堂成立於 1889 年，當時鄂圖曼帝國都還沒滅亡。", desc: "嗆人用法：「任天堂一百多年前就在做生意了，你的商業頭腦卻還停留在石器時代。」" },
+        { icon: "🐢", cue: "排在最後一順位", type: "🇬🇧 厭世英文教學", title: "Sorry for the delay.", desc: "字面意思：抱歉延誤了。\n真實翻譯：「我一點都不覺得抱歉，因為你的事情在我心裡排在最後一順位。」", study: "• 進階替換：如果想顯得自己很忙而不是故意拖延，老外常改說 \"Thank you for bearing with the delay.\"（感謝你體諒這次的延誤）。" },
+        { icon: "🐋", cue: "大象級舌頭", type: "💀 厭世冷知識", title: "藍鯨的舌頭重量相當於一頭成年大象。", desc: "嗆人用法：「你的嘴砲功力大概跟藍鯨的舌頭一樣重，可惜講出來的話全無份量。」" },
+        { icon: "🤫", cue: "私底下再罵你", type: "🇬🇧 厭世英文教學", title: "Let's take this offline.", desc: "字面意思：我們私下再討論這個。\n真實翻譯：「閉嘴！別在會議上或群組裡繼續丟人現眼了，等下我再私訊罵你。」", study: "• 職場黑話：take something offline 不一定是指斷網，而是指「把公開會議上的爭論移到私底下（一對一）解決」。" },
+        { icon: "👠", cue: "騎兵戰場裝備", type: "💀 厭世冷知識", title: "高跟鞋最早是設計給波斯騎兵穿的，用來幫助他們在騎馬射箭時穩固踩在馬鐙上。", desc: "嗆人用法：「古人穿高跟鞋是為了上戰場殺敵，你穿得人模人樣卻只會躲在舒適圈。」" },
+        { icon: "🗣️", cue: "翻譯成人話", type: "🇬🇧 厭世英文教學", title: "Just to clarify, ...", desc: "字面意思：只是為了釐清一下⋯⋯\n真實翻譯：「你剛剛講的那堆鬼話邏輯完全不通，我現在幫你重新翻譯成人話。」", study: "• 核心動詞：clarify (v.) 澄清、闡明；名詞為 clarification（釐清）。\n• 實用句型：Just to clarify, are we launching today or next week?" },
+        { icon: "💎", cue: "太空鑽石雨", type: "💀 厭世冷知識", title: "木星跟土星上真的會下「鑽石雨」，因為大氣高壓把碳元素壓縮成了鑽石。", desc: "嗆人用法：「連外太空都會免費下鑽石雨了，你卻還在期待天上掉下免費的午餐。」" },
+        { icon: "🍽️", cue: "盤子滿到炸掉", type: "🇬🇧 厭世英文教學", title: "We have a lot on our plate right now.", desc: "字面意思：我們現在盤子裡裝了很多東西。\n真實翻譯：「我們已經忙到快炸掉了，拜託不要再塞任何垃圾工作過來。」", study: "• 形象慣用語：have a lot on one's plate（手頭上工作滿檔、應接不暇），比直接說 \"We are too busy\" 更有專業拒絕感。" }
+      ],
+      "20261221": [
+        { icon: "🍓", cue: "草莓不是漿果", type: "💀 厭世冷知識", title: "草莓在植物學上並不屬於漿果（Berry），反而是香蕉跟西瓜才算漿果。", desc: "嗆人用法：「連草莓都不是草莓了，你自稱是專業人士這件事聽起來也沒那麼奇怪了。」" },
+        { icon: "🎤", cue: "講完就照舊做", type: "🇬🇧 厭世英文教學", title: "Thanks for your input.", desc: "字面意思：感謝你的意見投入。\n真實翻譯：「你講完了嗎？講完的話我們要繼續照原本的計畫執行囉。」", study: "• 單字：input (n.) 投入的意見、資訊（不可數名詞，千萬別加 s 寫成 inputs）。\n• 同義替換：Thanks for sharing your thoughts.（謝謝分享你的想法——但我不會採納。）" },
+        { icon: "☁️", cue: "五百噸的雲", type: "💀 厭世冷知識", title: "一朵普通積雲的重量大約有 500 公噸，相當於 100 頭大象。", desc: "嗆人用法：「看起來輕飄飄的雲都有五百噸重，你的承諾卻連一公克的重量都沒有。」" },
+        { icon: "💥", cue: "徹底搞砸安慰詞", type: "🇬🇧 厭世英文教學", title: "It's a learning experience.", desc: "字面意思：這是一次學習經驗。\n真實翻譯：「這次徹底搞砸了，但我只能硬著頭皮用這句話來安慰自己跟老闆。」", study: "• 職場美化詞：把 \"disaster\"（災難）或 \"mistake\"（錯誤）包裝成 \"learning experience\" 或 \"growth opportunity\"（成長機會）。" },
+        { icon: "🐬", cue: "半腦清醒睡覺", type: "💀 厭世冷知識", title: "海豚在睡覺時，只有一半的大腦會休息，另一半保持清醒用來呼吸和警戒。", desc: "嗆人用法：「海豚睡覺都還留半個腦子在運作，你清醒的時候卻像是整個腦袋都關機。」" },
+        { icon: "📎", cue: "自己點開來看", type: "🇬🇧 厭世英文教學", title: "Please see attached.", desc: "字面意思：請參閱附件。\n真實翻譯：「你要的東西全都在裡面了，自己點開來看，別再問我裡面寫什麼。」", study: "• 簡寫縮寫：在商業書信中常縮寫為 \"PSA\"（請見附件），不過也要小心別跟 Public Service Announcement（公益公告）搞混。" },
+        { icon: "🏨", cue: "出生就在羅馬", type: "💀 厭世冷知識", title: "連鎖飯店品牌 Hilton 其實是巴黎（Paris Hilton）的曾祖父創立的。", desc: "嗆人用法：「有些人出生就在羅馬，而你連去羅馬的機票錢都還在分期付款。」" },
+        { icon: "🌀", cue: "你到底在工三小", type: "🇬🇧 厭世英文教學", title: "I'm not sure I follow.", desc: "字面意思：我不確定我是否跟得上你的思路。\n真實翻譯：「你到底在工三小？你的邏輯跳躍到連 AI 都算不出來。」", study: "• 動詞用法：follow 在口語中常指「聽懂、理解邏輯」（例如：Do you follow me? = 你聽得懂我的意思嗎？）。" },
+        { icon: "🐱", cue: "嚐不出甜味", type: "💀 厭世冷知識", title: "貓咪無法嚐出「甜味」，因為牠們缺乏甜味受體基因。", desc: "嗆人用法：「跟貓咪講甜言蜜語沒用，跟你講道理大概也是同樣的下場。」" },
+        { icon: "📅", cue: "這週別讓我看到你", type: "🇬🇧 厭世英文教學", title: "Let's touch base next week.", desc: "字面意思：我們下週再聯繫碰頭。\n真實翻譯：「這禮拜我不想再看到你的臉或你的名字，下週再說吧。」", study: "• 棒球典故：touch base 原指跑壘員觸碰壘包，在職場上指「簡短聯繫、對一下進度」。" }
+      ],
+      "20261222": [
+        { icon: "🩸", cue: "繞地球兩圈半", type: "💀 厭世冷知識", title: "人體內所有血管首尾相接拉成一條直線，長度足以繞地球赤道兩圈半。", desc: "嗆人用法：「你體內的血管都能繞地球兩圈半了，血液卻還是流不到你的大腦裡。」" },
+        { icon: "📢", cue: "只有你在狀況外", type: "🇬🇧 厭世英文教學", title: "As you may already know, ...", desc: "字面意思：正如你可能已經知道的⋯⋯\n真實翻譯：「這已經是全公司都知道的常識了，只有你還在狀況外。」", study: "• 語氣緩衝：用情態助動詞 \"may\"（可能）假裝對方應該知道，避免直接指責對方「你怎麼連這都不知道」。" },
+        { icon: "🐄", cue: "牛也有好朋友", type: "💀 厭世冷知識", title: "牛有最好的朋友，如果把牠們跟好朋友分開，牛的心率會升高並感到焦慮。", desc: "嗆人用法：「連牛都知道要珍惜好朋友，你卻只會把身邊的人當成工具人。」" },
+        { icon: "🔍", cue: "先打發走再說", type: "🇬🇧 厭世英文教學", title: "I'll look into it.", desc: "字面意思：我會去調查研究一下。\n真實翻譯：「我現在根本不想處理，先用這句話把你打發走再說。」", study: "• 核心片語：look into [something] = investigate（調查、研究某事），常用於 IT 或客服收到問題回報時的標準緩衝句。" },
+        { icon: "🪚", cue: "電鋸最早是產科工具", type: "💀 厭世冷知識", title: "電鋸（Chainsaw）最早發明出來的用途，其實是為了在難產時切開骨盆協助接生。", desc: "嗆人用法：「連電鋸最初都是為了救人而發明的，你的存在卻只會增加別人的痛苦。」" },
+        { icon: "🧊", cue: "冷漠標準結尾", type: "🇬🇧 厭世英文教學", title: "Kind regards,", desc: "字面意思：親切的問候，\n真實翻譯：「信寫完了，這是最冷漠無情的標準結尾，我們沒有熟到可以說祝好。」", study: "• 書信結尾溫度計（由熱到冷）：Warmly > Best wishes > Best > Kind regards > Regards（只有一個字代表極度不爽）。" },
+        { icon: "🔥", cue: "打火機比火柴早", type: "💀 厭世冷知識", title: "打火機的發明時間，比火柴還要早。", desc: "嗆人用法：「連科技發展都不照你以為的順序走，別再用你那套老古板邏輯教我做事。」" },
+        { icon: "🍼", cue: "答案餵到嘴邊", type: "🇬🇧 厭世英文教學", title: "Hope that helps!", desc: "字面意思：希望這對你有幫助！\n真實翻譯：「我已經把答案餵到你嘴邊了，如果這樣你還不會，我也救不了你。」", study: "• 縮寫用法：在技術論壇或通訊軟體中常簡寫為 \"HTH\"（Hope this/that helps）。" },
+        { icon: "🐿️", cue: "健忘也能造林", type: "💀 厭世冷知識", title: "松鼠每年會因為忘記自己把堅果埋在哪裡，而無意間種出數千棵新樹。", desc: "嗆人用法：「松鼠健忘至少還能造林做環保，你健忘只會幫同事製造加班。」" },
+        { icon: "⚡", cue: "給我皮繃緊一點", type: "🇬🇧 厭世英文教學", title: "Moving forward, ...", desc: "字面意思：往後推進的話⋯⋯\n真實翻譯：「過去那些爛事我不想再翻舊帳了，但從現在開始給我皮繃緊一點。」", study: "• 同義替換：與 \"Going forward\" 完全通用，是檢討會議（Post-mortem）結束前必出現的轉折詞。" }
+      ],
+      "20261223": [
+        { icon: "⚔️", cue: "星戰與斷頭台同年", type: "💀 厭世冷知識", title: "法國在 1977 年最後一次使用斷頭台執行死刑，那一年《星際大戰》第一集正好上映。", desc: "嗆人用法：「人類都在拍星際大戰了，你的觀念還停留在中世紀斷頭台時期。」" },
+        { icon: "☄️", cue: "大麻煩飛過去了", type: "🇬🇧 厭世英文教學", title: "Just a quick heads-up...", desc: "字面意思：只是快速提醒你一下⋯⋯\n真實翻譯：「有個大麻煩正朝你飛過去，我先通知你一聲，等下出事別怪我沒講。」", study: "• 核心名詞：heads-up（預先通知、提前警告），源自球類運動喊「抬頭看球（Heads up!）」以免被砸到。" },
+        { icon: "🦋", cue: "用腳嚐味道", type: "💀 厭世冷知識", title: "蝴蝶是用「腳」來品嚐食物味道的。", desc: "嗆人用法：「連蝴蝶用腳都能嚐出好壞，你用眼睛看這麼久卻還是分不出是非。」" },
+        { icon: "🧭", cue: "理解但你全錯", type: "🇬🇧 厭世英文教學", title: "I see where you're coming from.", desc: "字面意思：我理解你的出發點。\n真實翻譯：「我知道你為什麼會這麼想，但你的想法依然完全錯誤。」", study: "• 轉折預告：這句話後面 99% 會接一個 \"but...\"（但是⋯⋯），先肯定對方動機再推翻對方結論。" },
+        { icon: "🐜", cue: "螞蟻總重匹敵人類", type: "💀 厭世冷知識", title: "地球上所有的螞蟻加起來的總重量，曾經一度跟全人類的總重量差不多。", desc: "嗆人用法：「螞蟻雖然渺小但團結起來很驚人，你一個人卻能製造出一個軍團的麻煩。」" },
+        { icon: "📵", cue: "千萬別打電話來", type: "🇬🇧 厭世英文教學", title: "Please don't hesitate to reach out.", desc: "字面意思：請不要猶豫隨時聯繫我。\n真實翻譯：「這只是禮貌性結尾，拜託你一定要猶豫，千萬不要真的打電話來。」", study: "• 核心單字：hesitate (v.) 猶豫；reach out（主動聯繫、伸出援手）。\n• 實用句型：Don't hesitate to contact me if you need further assistance." },
+        { icon: "🪐", cue: "土星環比恐龍年輕", type: "💀 厭世冷知識", title: "恐龍滅絕的時候，土星其實還沒有現在這圈漂亮的土星環。", desc: "嗆人用法：「連土星環都比恐龍還要年輕，你卻老愛拿陳年往事出來說嘴。」" },
+        { icon: "🏳️", cue: "一起擺爛接受現實", type: "🇬🇧 厭世英文教學", title: "It is what it is.", desc: "字面意思：事情就是這樣了。\n真實翻譯：「這狀況爛透了，但也沒救了，大家一起擺爛接受現實吧。」", study: "• 厭世哲學句：歐美社畜最愛用的無奈口頭禪，表達「木已成舟、無力回天，只能接受」。" },
+        { icon: "💨", cue: "一天吹滿一顆氣球", type: "💀 厭世冷知識", title: "人一天平均會放 14 到 23 個屁，加起來的氣體量足夠吹滿一顆氣球。", desc: "嗆人用法：「你今天講的廢話，大概跟人一天排出來的廢氣一樣多，而且一樣沒營養。」" },
+        { icon: "⛓️", cue: "先謝為敬不准拒絕", type: "🇬🇧 厭世英文教學", title: "Thanks in advance.", desc: "字面意思：先在此感謝你。\n真實翻譯：「我不管你願不願意，反正這件事你做定了，我連拒絕的餘地都不留給你。」", study: "• 心理壓迫術：in advance（提前、預先），在對方還沒答應前就先道謝，逼迫對方不好意思拒絕。" }
+      ],
+      "20261224": [
+        { icon: "🎅", cue: "可樂廣告配色", type: "💀 厭世冷知識", title: "聖誕老人穿紅白相間的衣服，其實是因為 1930 年代可口可樂的聖誕廣告深植人心。", desc: "嗆人用法：「連聖誕老人的穿搭都是商業行銷的產物，你卻還相信真愛無價。」" },
+        { icon: "🧠", cue: "抓回來洗腦對齊", type: "🇬🇧 厭世英文教學", title: "Let's align on this.", desc: "字面意思：我們針對這點對齊一下共識。\n真實翻譯：「你現在的想法完全偏離軌道，我必須把你抓回來洗腦一下。」", study: "• 核心動詞：align (v.) 對齊、使一致；名詞 alignment（共識、對齊）。\n• 職場例句：We need to get everyone aligned on the project timeline." },
+        { icon: "🦌", cue: "冬天變藍眼看紫外光", type: "💀 厭世冷知識", title: "馴鹿的眼睛在冬天會從金色變成深藍色，好讓牠們在極夜裡能看到紫外線。", desc: "嗆人用法：「連馴鹿都會為了適應環境改變自己，你卻連換個角度思考都做不到。」" },
+        { icon: "👁️", cue: "打小報告抄送主管", type: "🇬🇧 厭世英文教學", title: "I'm copying [Boss] for visibility.", desc: "字面意思：我副本給主管讓他了解狀況。\n真實翻譯：「我要打小報告了，讓大家看看你是怎麼拖累整個團隊的。」", study: "• 關鍵字：copy (v.) 在 Email 中等同於 CC（Carbon Copy 副本抄送）；visibility (n.) 能見度、透明度。" },
+        { icon: "🔔", cue: "原本是感恩節歌曲", type: "💀 厭世冷知識", title: "《Jingle Bells》這首歌最初其實是為了「感恩節」寫的，跟聖誕節完全沒關係。", desc: "嗆人用法：「連聖誕神曲都能搞錯節日，你把事情搞混好像也不算太意外。」" },
+        { icon: "📶", cue: "頻寬滿載別找我", type: "🇬🇧 厭世英文教學", title: "That's outside my bandwidth.", desc: "字面意思：這超出了我的頻寬負荷。\n真實翻譯：「我沒空理你，這件事不關我的事，自己想辦法解決。」", study: "• 科技借代詞：bandwidth（頻寬），被矽谷與科技業借用來指「個人的時間、精力與工作負荷容量」。" },
+        { icon: "🍗", cue: "炸雞行銷大騙局", type: "💀 厭世冷知識", title: "日本人在聖誕節習慣吃肯德基，是 1974 年一場「聖誕節就吃肯德基」的行銷騙局成功的結果。", desc: "嗆人用法：「全世界最會被行銷話術牽著鼻子走的，大概就是聖誕節排隊買炸雞跟你。」" },
+        { icon: "📉", cue: "先打預防針縮水", type: "🇬🇧 厭世英文教學", title: "We need to manage expectations.", desc: "字面意思：我們需要管理一下預期。\n真實翻譯：「這專案肯定要延誤或縮水了，先打預防針免得等下被罵死。」", study: "• 核心搭配詞：manage expectations（管理預期），意思就是「叫老闆或客戶別抱太大希望」。" },
+        { icon: "🌿", cue: "原意是樹上鳥大便", type: "💀 厭世冷知識", title: "槲寄生（Mistletoe）的英文原意，在古英語裡其實是「樹枝上的鳥大便」。", desc: "嗆人用法：「別在槲寄生下接吻了，它的原意是鳥大便，跟你這段感情的本質很搭。」" },
+        { icon: "🎄", cue: "放假傳訊一律封鎖", type: "🇬🇧 厭世英文教學", title: "Happy holidays!", desc: "字面意思：佳節愉快！\n真實翻譯：「放假期間誰敢傳訊息或寄信找我，我就把誰封鎖。」", study: "• 文化包容用法：在歐美職場為尊重不同宗教信仰（不一定過聖誕節），年末一律統稱 \"Happy holidays!\"。" }
+      ],
+      "20261225": [
+        { icon: "🍎", cue: "牛頓聖誕節出生", type: "💀 厭世冷知識", title: "牛頓其實是在 12 月 25 日聖誕節出生的，這天對科學宅來說才是真正的神聖日。", desc: "嗆人用法：「今天是牛頓生日，建議你多受一點地心引力的感召，腳踏實地一點。」" },
+        { icon: "🏖️", cue: "明年再說（或忘掉）", type: "🇬🇧 厭世英文教學", title: "I'll circle back after the holidays.", desc: "字面意思：假期結束後我再回來處理。\n真實翻譯：「現在是放假模式，這件事明年再說，甚至希望明年大家就忘了。」", study: "• 年末拖延神句：把 circle back 搭配 after the holidays，是 12 月下旬最有效的檔箭牌。" },
+        { icon: "🐻‍❄️", cue: "黑皮裝白毛", type: "💀 厭世冷知識", title: "北極熊的毛其實不是白色的，而是透明中空的管狀結構，皮膚則是黑色的。", desc: "嗆人用法：「連北極熊都是黑皮裝白毛，你表面裝得這麼無辜其實心裡黑得很。」" },
+        { icon: "🪤", cue: "漏洞竟然被抓到", type: "🇬🇧 厭世英文教學", title: "That's a good catch.", desc: "字面意思：抓得好（發現了這個問題）。\n真實翻譯：「幹，這麼隱密的錯誤竟然被你抓到了，現在我得加班重改了。」", study: "• 核心名詞：catch (n.) 在這裏指「及時發現的漏洞或錯誤」。\n• 實用句型：Good catch! I'll fix that typo right away." },
+        { icon: "❄️", cue: "雪花也能複製貼上", type: "💀 厭世冷知識", title: "雪花並不是每一片都長得不一樣，在特定實驗室溫度與濕度下，科學家已經成功製造出兩片一模一樣的雪花。", desc: "嗆人用法：「連雪花都可以複製貼上，你以為你犯的錯有多獨一無二嗎？」" },
+        { icon: "🛞", cue: "直接抄範本別搞創意", type: "🇬🇧 厭世英文教學", title: "Let's not reinvent the wheel.", desc: "字面意思：我們不要重新發明輪子。\n真實翻譯：「現成的範本就在那裡，直接抄一抄交差就好，別在那邊自作聰明搞創意。」", study: "• 經典慣用語：reinvent the wheel（重新發明輪子），比喻「浪費時間重複做別人早就做好的現成東西」。" },
+        { icon: "🦵", cue: "企鵝其實有膝蓋", type: "💀 厭世冷知識", title: "企鵝其實有膝蓋，只是牠們的腿骨全部縮在厚厚的羽毛跟脂肪裡面。", desc: "嗆人用法：「企鵝有膝蓋只是你看不見，你的良心大概也是藏在太深的地方所以找不到。」" },
+        { icon: "📌", cue: "下次自己照做", type: "🇬🇧 厭世英文教學", title: "For future reference, ...", desc: "字面意思：供未來參考⋯⋯\n真實翻譯：「這次我幫你擦屁股了，下次你自己照這個標準做，別再來煩我。」", study: "• 縮寫用法：常用縮寫 \"FYA\"（For Your Action 請處理）或 \"FYI\"（For Your Information 供參）。" },
+        { icon: "🗼", cue: "鐵塔冬天會縮水", type: "💀 厭世冷知識", title: "冬天時，艾菲爾鐵塔因為熱脹冷縮的關係，高度會比夏天矮上大約 15 公分。", desc: "嗆人用法：「連艾菲爾鐵塔遇到冷都會縮水，你的抗壓性遇到小事就直接歸零。」" },
+        { icon: "🏁", cue: "極簡四字母結案", type: "🇬🇧 厭世英文教學", title: "Best,", desc: "字面意思：祝好，\n真實翻譯：「我連多打一個 Regards 的力氣都沒有了，結案。」", study: "• 效率美學：矽谷與新創圈最愛用的四個字母結尾，簡短、中性、不帶任何多餘情緒。" }
+      ],
+      "20261226": [
+        { icon: "📦", cue: "打包剩菜施捨日", type: "💀 厭世冷知識", title: "英國跟美國把 12 月 26 日叫做 Boxing Day，起源是以前有錢人在這天把剩菜跟舊衣服裝進盒子施捨給僕人。", desc: "嗆人用法：「今天是節禮日，照傳統我應該把不要的垃圾跟冷飯打包送給你。」" },
+        { icon: "🏝️", cue: "爽爽放假不回信", type: "🇬🇧 厭世英文教學", title: "I'm out of office with limited access to email.", desc: "字面意思：我休假中，收信不便。\n真實翻譯：「我在爽爽放假，就算看得到信我也不會回，有事自己吞下去。」", study: "• 核心縮寫：OOO（Out of Office 休假不在辦公室）。\n• 關鍵搭配：have limited access to...（接觸/使用⋯⋯受限），是自動回覆信的標準模板。" },
+        { icon: "💩", cue: "一週排掉三分之一體重", type: "💀 厭世冷知識", title: "樹懶一個禮拜才下樹大便一次，而且每次排便都會減輕體重高達三分之一。", desc: "嗆人用法：「你一整週的工作產出，大概跟樹懶一週排出的廢物量差不多。」" },
+        { icon: "📍", cue: "永遠別拔起這根針", type: "🇬🇧 厭世英文教學", title: "Let's put a pin in this.", desc: "字面意思：我們在這裡插個大頭針標記一下。\n真實翻譯：「先暫停這個沒營養的話題，我們以後永遠不要再拔起這根針了。」", study: "• 形象片語：put a pin in [something]（暫時擱置某事），源自把待辦便條紙釘在軟木板上的動作。" },
+        { icon: "📖", cue: "唸三個半小時的單字", type: "💀 厭世冷知識", title: "世界上最長的英文單字是某種蛋白質的化學名稱，共有 189,819 個字母，唸完要花三個半小時。", desc: "嗆人用法：「就算花三個半小時唸完世界上最長的單字，也解釋不清楚你腦袋在想什麼。」" },
+        { icon: "🧱", cue: "出事你自己扛", type: "🇬🇧 厭世英文教學", title: "I'll defer to your judgment.", desc: "字面意思：我尊重你的判斷。\n真實翻譯：「這決定蠢斃了，但我決定讓你自己去撞牆，出事你自己扛責任。」", study: "• 核心動詞：defer to [someone]（順從、尊重某人的意見或決定），是非常高明的免責切割用語。" },
+        { icon: "🦘", cue: "袋鼠不會倒退走", type: "💀 厭世冷知識", title: "袋鼠沒辦法往後倒退走路，牠們只能往前跳。", desc: "嗆人用法：「袋鼠不會倒退是因為生理構造，你不會反省是因為臉皮太厚。」" },
+        { icon: "🗺️", cue: "亂七八糟自己解釋", type: "🇬🇧 厭世英文教學", title: "Can you walk me through this?", desc: "字面意思：你能帶我走一遍這個流程嗎？\n真實翻譯：「你寫的這份東西亂七八糟完全看不懂，自己過來解釋清楚。」", study: "• 核心片語：walk someone through [something]（一步步向某人解說流程或文件細節）。" },
+        { icon: "🦆", cue: "鴨叫其實有回音", type: "💀 厭世冷知識", title: "鴨子的叫聲其實是會有回音的，以前說「鴨叫沒回音」是純粹的網路謠言。", desc: "嗆人用法：「連鴨子叫都有回音了，我傳訊息給你卻永遠石沉大海。」" },
+        { icon: "🚩", cue: "又多一件待辦事項", type: "🇬🇧 厭世英文教學", title: "Thanks for flagging this.", desc: "字面意思：感謝你標記出這個問題。\n真實翻譯：「好喔，又多了一個待辦事項，我真是謝謝你喔。」", study: "• 核心動詞：flag (v.) 插旗標記、提出警示（例如：flag an issue = 標記出一個異常問題）。" }
+      ],
+      "20261227": [
+        { icon: "🦫", cue: "水豚早餐吃自己", type: "💀 厭世冷知識", title: "水豚（Capybara）的便便富含蛋白質，所以牠們早上起床會直接吃自己的大便當早餐。", desc: "嗆人用法：「水豚吃自己的產出至少還能補充蛋白質，你回收自己的爛點子只會讓人消化不良。」" },
+        { icon: "🔥", cue: "繼續燃燒肝臟", type: "🇬🇧 厭世英文教學", title: "Let's keep the momentum going.", desc: "字面意思：讓我們保持這股衝勁。\n真實翻譯：「雖然大家都很累了，但老闆不准我們停下來，繼續燃燒肝臟吧。」", study: "• 核心單字：momentum (n.) 動力、衝勁、勢頭（原為物理學的「動量」）。" },
+        { icon: "🍅", cue: "番茄醬曾是萬靈丹", type: "💀 厭世冷知識", title: "番茄醬在 1830 年代曾經被當成「藥品」販售，宣稱可以治療消化不良與黃疸。", desc: "嗆人用法：「連番茄醬都曾經被當成萬靈丹，你相信那些心靈雞湯好像也不意外了。」" },
+        { icon: "❓", cue: "前後矛盾鬼東西", type: "🇬🇧 厭世英文教學", title: "I'm a bit confused by...", desc: "字面意思：我對⋯⋯感到有點困惑。\n真實翻譯：「你寫這什麼鬼東西？前後矛盾到讓人懷疑你的閱讀理解能力。」", study: "• 英式委婉法：加上 \"a bit\"（一點點），其實代表極度困惑或強烈質疑，用來指控對方邏輯有誤。" },
+        { icon: "🦒", cue: "長舌頭清耳朵", type: "💀 厭世冷知識", title: "長頸鹿的舌頭是藍黑色的，而且長達 45 到 50 公分，甚至可以用舌頭清自己的耳朵。", desc: "嗆人用法：「長頸鹿用舌頭都能清到耳朵，你的耳根子卻硬到什麼建議都聽不進去。」" },
+        { icon: "📄", cue: "終於被我說服了", type: "🇬🇧 厭世英文教學", title: "We're on the same page.", desc: "字面意思：我們在同一頁上（達成共識）。\n真實翻譯：「太好了，你終於被我說服，不再提出那些奇怪的反對意見了。」", study: "• 經典慣用語：be on the same page（想法一致、有共識），源自合唱團或會議大家翻到同一頁樂譜/文件。" },
+        { icon: "👃", cue: "睡覺時嗅覺關機", type: "💀 厭世冷知識", title: "人類在睡覺的時候，嗅覺是完全關閉的，所以聞不到煙味，這也是火災在夜間特別危險的原因。", desc: "嗆人用法：「你白天清醒的時候，判斷力大概跟睡著時的嗅覺一樣完全失靈。」" },
+        { icon: "🧯", cue: "別催了在救火", type: "🇬🇧 厭世英文教學", title: "Please bear with me.", desc: "字面意思：請容忍我一下（請耐心稍候）。\n真實翻譯：「我知道現在很混亂、進度很慢，別催了，我已經在盡力收拾殘局了。」", study: "• 拼字陷阱：這裡的 bear 是動詞「忍受、承擔」，千萬別拼成 bare（赤裸的），否則意思會變得很奇怪。" },
+        { icon: "🐘", cue: "唯一不會跳的哺乳類", type: "💀 厭世冷知識", title: "大象是少數無法跳躍的哺乳動物，因為牠們的體重太重、腳踝結構不適合起跳。", desc: "嗆人用法：「大象不能跳是因為體型限制，你無法突破現狀純粹是因為懶。」" },
+        { icon: "🌑", cue: "懶得打謝謝的冷暴力", type: "🇬🇧 厭世英文教學", title: "Noted.", desc: "字面意思：已紀錄。\n真實翻譯：「連『謝謝』兩個字我都懶得打給你了，自己體會我的不爽。」", study: "• 標點符號學：在通訊軟體上只回一個字加上句號（period），是數位時代最具殺傷力的冷暴力。" }
+      ],
+      "20261228": [
+        { icon: "🐝", cue: "蜇完人就同歸於盡", type: "💀 厭世冷知識", title: "蜜蜂在蜇完人之後就會死掉，因為牠們的倒鉤毒針會連同內臟一起被扯出來。", desc: "嗆人用法：「蜜蜂傷人至少會付出代價，你專門損人卻一點自覺都沒有。」" },
+        { icon: "📆", cue: "破事拖到明年再說", type: "🇬🇧 厭世英文教學", title: "Let's revisit this in Q1.", desc: "字面意思：我們明年第一季再重新檢視這個。\n真實翻譯：「今年年底我不想再看到這件破事了，拖到明年再說。」", study: "• 商業術語：revisit (v.) 重新討論、舊事重提；Q1 = First Quarter（第一季，1~3月）。" },
+        { icon: "🌊", cue: "公海馬親自生小孩", type: "💀 厭世冷知識", title: "海馬是自然界中少數由「雄性」負責懷孕跟生產的動物。", desc: "嗆人用法：「連公海馬都會親自生小孩分擔辛勞，你連幫忙回個訊息都嫌手酸。」" },
+        { icon: "🚫", cue: "門都沒有別做夢", type: "🇬🇧 厭世英文教學", title: "I'm afraid that won't be possible.", desc: "字面意思：恐怕這是不可能的。\n真實翻譯：「想得美，門都沒有，別做白日夢了。」", study: "• 禮貌拒絕句型：I'm afraid + 子句（恐怕⋯⋯），用來把生硬的 \"No\" 包裝成專業婉拒。" },
+        { icon: "🤿", cue: "八成海洋未知", type: "💀 厭世冷知識", title: "全球有超過 80% 的海洋尚未被人類探索過，我們對火星表面的了解甚至比海底還多。", desc: "嗆人用法：「人類連深海都還沒摸透，我卻一眼就看穿你到底在打什麼算盤。」" },
+        { icon: "🛡️", cue: "不信任你的防呆機制", type: "🇬🇧 厭世英文教學", title: "Just to be on the safe side, ...", desc: "字面意思：為了保險起見⋯⋯\n真實翻譯：「因為我完全不信任你的辦事能力，所以我必須多加一道防呆機制。」", study: "• 核心片語：on the safe side（安全起見、以防萬一），常接在要求對方「再確認一次」或「多做備份」之前。" },
+        { icon: "📚", cue: "牛頓巨作初版滯銷", type: "💀 厭世冷知識", title: "牛頓的《自然哲學的數學原理》第一版印刷時，因為賣得太差，出版社差點破產。", desc: "嗆人用法：「連牛頓的曠世巨作剛出都沒人買，你的冷笑話沒人笑其實也很正常。」" },
+        { icon: "🔒", cue: "封住抱怨單向通知", type: "🇬🇧 厭世英文教學", title: "Thank you for your understanding.", desc: "字面意思：感謝您的體諒。\n真實翻譯：「反正規則就是這樣改了，你不能體諒也得接受，少囉嗦。」", study: "• 公告結尾神句：單方面宣布壞消息或新規定時，結尾加上這句就能直接封住別人的抱怨。" },
+        { icon: "🐌", cue: "連續睡覺三年", type: "💀 厭世冷知識", title: "蝸牛如果遇到危險或環境太乾燥，最長可以連續睡覺長達三年。", desc: "嗆人用法：「蝸牛睡三年是為了生存，你整天在位子上靈魂出竅是為了領薪水。」" },
+        { icon: "⏱️", cue: "一分鐘變半小時訓話", type: "🇬🇧 厭世英文教學", title: "Do you have a minute?", desc: "字面意思：你有一分鐘嗎？\n真實翻譯：「準備好被我抓去訓話或塞工作至少三十分鐘吧。」", study: "• 時間通膨定律：老闆或同事問 \"Got a quick sec?\" 或 \"Do you have a minute?\"，通常至少會吃掉你半小時。" }
+      ],
+      "20261229": [
+        { icon: "🥕", cue: "原本是紫色的", type: "💀 厭世冷知識", title: "胡蘿蔔在 17 世紀以前大多是「紫色」的，橘色胡蘿蔔是荷蘭人為了向皇室致敬培育出來的。", desc: "嗆人用法：「連胡蘿蔔都會為了討好權貴變色，你拍馬屁的功力跟它不相上下。」" },
+        { icon: "🎬", cue: "快結束浪費生命會議", type: "🇬🇧 厭世英文教學", title: "Let's wrap this up.", desc: "字面意思：我們把這個收尾一下吧。\n真實翻譯：「廢話已經夠多了，趕快結束這場浪費生命的會議吧。」", study: "• 核心片語：wrap up（打包、結束、收尾），源自把禮物包裝起來（wrap）準備帶走的意象。" },
+        { icon: "💤", cue: "七成時間都在睡", type: "💀 厭世冷知識", title: "貓咪一天有 70% 的時間都在睡覺，換算下來一隻 9 歲的貓清醒的時間只有 3 年。", desc: "嗆人用法：「貓咪睡覺是因為牠可愛有特權，你整天恍神只會被當成薪水小偷。」" },
+        { icon: "🐢", cue: "拖延戰術等你忘記", type: "🇬🇧 厭世英文教學", title: "I'll get back to you on that.", desc: "字面意思：關於這點我晚點再回覆你。\n真實翻譯：「我現在答不出來，先拖延戰術，說不定你過兩天自己就忘了。」", study: "• 核心片語：get back to [someone]（晚點再聯繫/回覆某人），是應付突發提問的標準緩兵之計。" },
+        { icon: "🌴", cue: "香蕉其實是草的果實", type: "💀 厭世冷知識", title: "香蕉樹其實不是樹，而是一種巨大的草本植物，我們吃的香蕉嚴格來說是「草的果實」。", desc: "嗆人用法：「連香蕉樹都不是樹了，你掛著資深頭銜卻沒有資深實力也很合理。」" },
+        { icon: "🚨", cue: "把手邊工作全丟下", type: "🇬🇧 厭世英文教學", title: "Please prioritize this.", desc: "字面意思：請優先處理這件事。\n真實翻譯：「把手邊所有事情全部丟下，現在、立刻、馬上給我弄這個！」", study: "• 核心動詞：prioritize (v.) 優先處理；名詞為 priority（優先事項，例如：top priority = 最高優先級）。" },
+        { icon: "🦠", cue: "體內細菌比細胞多", type: "💀 厭世冷知識", title: "人體內細菌的數量，其實比人體自身的細胞數量還要多。", desc: "嗆人用法：「從生物學角度來看，你身體裡大部分都是細菌，難怪講出來的話這麼毒。」" },
+        { icon: "🤔", cue: "爭取五秒思考藉口", type: "🇬🇧 厭世英文教學", title: "That's a great question.", desc: "字面意思：這是個很棒的問題。\n真實翻譯：「我完全不知道答案，正在用這句廢話幫自己爭取 5 秒鐘思考藉口。」", study: "• 演講拖延術：所有簡報者遇到答不出來的問題時，第一反應都是先稱讚問題很棒來買時間。" },
+        { icon: "🪐", cue: "一天比一年還久", type: "💀 厭世冷知識", title: "金星自轉一圈的時間，比它繞太陽公轉一圈的時間還要長，也就是說金星上的「一天」比「一年」還久。", desc: "嗆人用法：「在金星上度日如年是天文現象，跟你一起開會度日如年是精神折磨。」" },
+        { icon: "🚪", cue: "請立刻從視線消失", type: "🇬🇧 厭世英文教學", title: "Have a great rest of your day.", desc: "字面意思：祝你今天剩下的時間愉快。\n真實翻譯：「我們的對話到此為止，請立刻從我的視線範圍消失。」", study: "• 逐客令句型：在客服或職場對話中，一旦出現這句祝福語，就代表對方正式關閉對話視窗。" }
+      ],
+      "20261230": [
+        { icon: "🐊", cue: "舌頭固定在下顎", type: "💀 厭世冷知識", title: "鱷魚沒辦法把舌頭伸出嘴巴外面，因為牠們的舌頭被一層膜固定在下顎上。", desc: "嗆人用法：「鱷魚想吐舌頭都吐不出來，你卻整天管不住自己的嘴到處亂講話。」" },
+        { icon: "🗓️", cue: "明年誰先提誰小狗", type: "🇬🇧 厭世英文教學", title: "Let's circle back in the new year.", desc: "字面意思：我們新年再回來討論這個。\n真實翻譯：「2026 年的爛攤子就留在 2026，明年誰先提誰就是小狗。」", study: "• 跨年封存術：把問題直接推過跨年夜，利用連假記憶斷層讓問題自然消失。" },
+        { icon: "🐷", cue: "生理限制不能抬頭", type: "💀 厭世冷知識", title: "豬在生理構造上無法抬頭看天空，因為牠們的頸部肌肉與脊椎限制了視角。", desc: "嗆人用法：「豬不能抬頭看天是天生的，你眼光短淺純粹是因為不肯往上看。」" },
+        { icon: "🌊", cue: "忙到快被工作淹死", type: "🇬🇧 厭世英文教學", title: "I'm swamped right now.", desc: "字面意思：我現在被淹沒了（忙翻了）。\n真實翻譯：「我已經快被工作壓死了，別再拿你的小事來煩我。」", study: "• 形象形容詞：swamped（原意為「被沼澤淹沒的」），口語中比 \"very busy\" 更能生動表達忙到快溺水。" },
+        { icon: "🍏", cue: "兩百顆蘋果核才毒發", type: "💀 厭世冷知識", title: "蘋果的種子含有微量的氰化物，但你必須一次嚼碎吃下大約 200 顆蘋果核才會中毒。", desc: "嗆人用法：「連蘋果核都要吃兩百顆才會毒發，你講一句話就能讓人瞬間血壓飆高。」" },
+        { icon: "🧩", cue: "只丟兩字誰看得懂", type: "🇬🇧 厭世英文教學", title: "Could you please elaborate?", desc: "字面意思：你能詳細說明一下嗎？\n真實翻譯：「你只丟這兩個字出來誰看得懂？把前因後果交代清楚好嗎？」", study: "• 核心動詞：elaborate (v.) 詳細闡述（發音 /ɪˈlæbəreɪt/）；作形容詞時指「精緻複雜的」（發音 /ɪˈlæbərət/）。" },
+        { icon: "🤧", cue: "打噴嚏絕對會閉眼", type: "💀 厭世冷知識", title: "人打噴嚏的時候，眼睛是絕對無法張開的，這是人體的保護反射機制。", desc: "嗆人用法：「人打噴嚏閉眼是本能，你看到問題就閉眼裝沒看到是習慣。」" },
+        { icon: "🤫", cue: "敢傳出去你就死定了", type: "🇬🇧 厭世英文教學", title: "Let's keep this between us.", desc: "字面意思：這件事就留在我們之間吧。\n真實翻譯：「我要開始講別人八卦或壞話了，你敢傳出去你就死定了。」", study: "• 同義替換：Off the record（私下說、不列入正式紀錄），常用於會議中突然要講大實話的時候。" },
+        { icon: "🐸", cue: "用眼球壓食物下嚥", type: "💀 厭世冷知識", title: "青蛙吞嚥食物的時候必須閉上眼睛，因為牠們需要用眼球往下壓來幫助把食物推進喉嚨。", desc: "嗆人用法：「青蛙閉眼是為了吞飯，你閉眼是為了把老闆畫的大餅硬吞下去。」" },
+        { icon: "🫡", cue: "不是商量是通知", type: "🇬🇧 厭世英文教學", title: "Thanks for your cooperation.", desc: "字面意思：感謝您的合作。\n真實翻譯：「這不是商量，這是通知，乖乖照做就對了。」", study: "• 強制語氣：通常出現在規定通知的最後一行，屬於「先斬後奏型」的禮貌用語。" }
+      ],
+      "20261231": [
+        { icon: "🚀", cue: "每秒狂飆三十公里", type: "💀 厭世冷知識", title: "跨年夜大家在倒數計時的時候，其實地球正以每秒約 30 公里的速度在太空中狂飆。", desc: "嗆人用法：「地球每秒都在狂飆 30 公里，只有你的存款跟年終獎金還停在原地。」" },
+        { icon: "🥂", cue: "終於熬過荒唐一年", type: "🇬🇧 厭世英文教學", title: "Thank you for a great year!", desc: "字面意思：感謝這美好的一年！\n真實翻譯：「終於熬過這荒唐又痛苦的一年了，希望明年大家都能少雷一點。」", study: "• 社交公式：年末群發祝福的萬用起手式，不管這一年有多糟，結尾一律要說 \"a great year\"。" },
+        { icon: "🍾", cue: "時速四十公里軟木塞", type: "💀 厭世冷知識", title: "香檳軟木塞噴出的時速最高可達 40 公里，每年跨年被香檳塞打傷眼睛的人比被毒蜘蛛咬傷的還多。", desc: "嗆人用法：「連開個香檳都有危險，跨年夜最安全的活動果然還是待在家裡厭世。」" },
+        { icon: "🤡", cue: "一月三號打回原形", type: "🇬🇧 厭世英文教學", title: "New year, new me.", desc: "字面意思：新的一年，全新的我。\n真實翻譯：「每年跨年都要喊一次的口號，但通常到了 1 月 3 號就會打回原形。」", study: "• 網路迷因梗：歐美社群在 12/31 刷屏的經典標籤（#NewYearNewMe），通常搭配健身房會員卡使用。" },
+        { icon: "📉", cue: "撐不過二月第二個週五", type: "💀 厭世冷知識", title: "全球有超過 80% 的「新年新希望」在 2 月的第二個星期五之前就會徹底宣告失敗。", desc: "嗆人用法：「別在跨年夜許什麼宏大的願望了，反正撐不過二月你就會忘得一乾二淨。」" },
+        { icon: "🏃", cue: "連假結束立刻賣命", type: "🇬🇧 厭世英文教學", title: "Let's hit the ground running in 2027.", desc: "字面意思：讓我們在 2027 年一開局就全力衝刺。\n真實翻譯：「元旦連假一結束就要立刻開始當社畜賣命囉，開不開心？」", study: "• 經典慣用語：hit the ground running（一落地就立刻全速奔跑），比喻「一接手新年度或新任務就立刻進入高強度狀態」。" },
+        { icon: "🩹", cue: "打補丁的時間系統", type: "💀 厭世冷知識", title: "現代公曆（格里高利曆）其實只是為了修正儒略曆每年多算 11 分鐘的誤差才發明的。", desc: "嗆人用法：「連人類的時間計算系統都是靠不斷打補丁撐過來的，你今年混過去其實也很合理。」" },
+        { icon: "🙏", cue: "明年別再丟工作給我", type: "🇬🇧 厭世英文教學", title: "Wishing you all the best in the coming year.", desc: "字面意思：祝你在新的一年裡一切順利。\n真實翻譯：「新年快樂，明年請不要再把你的工作丟給我做了，拜託。」", study: "• 書信文法：省略主詞 \"I am\"，直接用分詞 \"Wishing...\" 開頭，是英文賀卡最道地的寫法。" },
+        { icon: "🍇", cue: "吃幸運葡萄也會噎到", type: "💀 厭世冷知識", title: "西班牙人在跨年倒數時會跟著鐘聲吃下 12 顆葡萄，據說能帶來好運，但每年都有人因此噎到。", desc: "嗆人用法：「連吃個幸運葡萄都能噎到，看來老天爺連改運的機會都不想留給你。」" },
+        { icon: "👋", cue: "唯一不會被打的冷笑話", type: "🇬🇧 厭世英文教學", title: "See you next year!", desc: "字面意思：明年見！\n真實翻譯：「一年當中唯一一天講這句冷笑話不會被打的日子，下班快閃！」", study: "• 爸爸笑話（Dad Joke）：12 月 31 日下班離開辦公室時，全世界的同事都會講的標準冷笑話。" }
+      ]
+    };
+
+    const STORAGE_KEY = 'sarcastic_daily_favorites_v1';
+    let favorites = [];
+    let currentList = [];
+    let currentIndex = 0;
+
+    // 動態更新全螢幕背景壁紙圖騰
+    function updateAmbientEnvironment(iconChar, isEng) {
+      const patternEl = document.getElementById('ambient-pattern');
+      const watermarkEl = document.getElementById('card-watermark');
+      const decoLeft = document.getElementById('deco-left');
+      const decoRight = document.getElementById('deco-right');
+
+      // 切換 body 顏色模式
+      if (isEng) {
+        document.body.classList.add('mode-english');
+        decoLeft.innerText = '💬';
+        decoRight.innerText = '☕';
+      } else {
+        document.body.classList.remove('mode-english');
+        decoLeft.innerText = '💀';
+        decoRight.innerText = '⚡';
+      }
+
+      // 填充全螢幕斜向交錯壁紙（約 90 個重複圖騰鋪滿螢幕）
+      const secondaryIcon = isEng ? '🇬🇧' : '💀';
+      let patternHtml = '';
+      for (let i = 0; i < 96; i++) {
+        const char = (i % 3 === 0) ? secondaryIcon : iconChar;
+        patternHtml += `<span>${char}</span>`;
+      }
+      patternEl.innerHTML = patternHtml;
+
+      // 更新卡片右下角巨型浮水印
+      watermarkEl.innerText = iconChar;
+    }
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        favorites = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        favorites = [];
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
+      } catch (e) {
+        showToast('瀏覽器儲存空間已滿或無痕模式無法儲存');
+      }
+      updateFavOptionLabel();
+    }
+
+    function updateFavOptionLabel() {
+      const favOpt = document.getElementById('opt-favorites');
+      if (favOpt) {
+        favOpt.textContent = `⭐ 我的收藏夾 (${favorites.length} 則)`;
+      }
+      const shortcutBtn = document.getElementById('fav-shortcut');
+      if (shortcutBtn) {
+        shortcutBtn.textContent = `⭐ ${favorites.length}`;
+      }
+    }
+
+    function jumpToFavorites() {
+      const selector = document.getElementById('date-selector');
+      selector.value = 'FAVORITES';
+      loadSelectedView('FAVORITES');
+    }
+
+    function isItemFavorited(item) {
+      return favorites.some(fav => fav.title === item.title);
+    }
+
+    function toggleFavorite() {
+      if (currentList.length === 0) return;
+      const item = currentList[currentIndex];
+      const existingIdx = favorites.findIndex(fav => fav.title === item.title);
+
+      if (existingIdx > -1) {
+        favorites.splice(existingIdx, 1);
+        saveFavorites();
+        showToast('已從收藏夾移除');
+
+        if (document.getElementById('date-selector').value === 'FAVORITES') {
+          currentList = [...favorites];
+          if (currentIndex >= currentList.length) {
+            currentIndex = Math.max(0, currentList.length - 1);
+          }
+        }
+      } else {
+        favorites.push(item);
+        saveFavorites();
+        showToast('⭐ 已存入你的專屬收藏夾！');
+      }
+      renderCurrent();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-msg');
+      toast.innerText = msg;
+      toast.style.opacity = 1;
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.opacity = 0;
+      }, 2000);
+    }
+
+    function init() {
+      loadFavorites();
+
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      const todayKey = `${year}${month}${day}`;
+
+      const selector = document.getElementById('date-selector');
+      const dateKeys = Object.keys(scheduledDatabase).sort();
+
+      const favOpt = document.createElement('option');
+      favOpt.id = 'opt-favorites';
+      favOpt.value = 'FAVORITES';
+      favOpt.textContent = `⭐ 我的收藏夾 (${favorites.length} 則)`;
+      selector.appendChild(favOpt);
+
+      dateKeys.forEach(key => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        const formatted = `${key.slice(0, 4)}/${key.slice(4, 6)}/${key.slice(6, 8)}`;
+        opt.textContent = (key === todayKey) ? `${formatted} (今天)` : formatted;
+        selector.appendChild(opt);
+      });
+
+      const randomOpt = document.createElement('option');
+      randomOpt.value = 'RANDOM';
+      randomOpt.textContent = '🎲 全部題庫隨機抽 10 則';
+      selector.appendChild(randomOpt);
+
+      updateFavOptionLabel();
+
+      selector.value = scheduledDatabase[todayKey] ? todayKey : dateKeys[0];
+      loadSelectedView(selector.value);
+    }
+
+    function onDateChange() {
+      const selectedValue = document.getElementById('date-selector').value;
+      loadSelectedView(selectedValue);
+    }
+
+    function loadSelectedView(key) {
+      if (key === 'FAVORITES') {
+        currentList = [...favorites];
+      } else if (scheduledDatabase[key]) {
+        currentList = scheduledDatabase[key];
+      } else {
+        const allItems = Object.values(scheduledDatabase).flat();
+        for (let i = allItems.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [allItems[i], allItems[j]] = [allItems[j], allItems[i]];
+        }
+        currentList = allItems.slice(0, 10);
+      }
+      currentIndex = 0;
+      renderCurrent();
+    }
+
+    function renderCurrent() {
+      const favBtn = document.getElementById('btn-fav');
+      const copyBtn = document.getElementById('btn-copy');
+      const prevBtn = document.getElementById('btn-prev');
+      const nextBtn = document.getElementById('btn-next');
+      const studyBox = document.getElementById('item-study');
+      const iconEl = document.getElementById('item-icon');
+      const cueEl = document.getElementById('item-cue');
+
+      if (currentList.length === 0) {
+        updateAmbientEnvironment('📭', false);
+        document.getElementById('item-counter').innerText = '0 / 0';
+        iconEl.innerText = '📭';
+        cueEl.innerText = '等待填滿中';
+        document.getElementById('item-type').innerText = '⭐ 收藏夾目前空空如也';
+        document.getElementById('item-title').innerText = '還沒有收藏任何嗆人語錄喔！';
+        document.getElementById('item-desc').innerText = '切換回任何一天的日期卡片，看到喜歡的冷知識或厭世英文時，按下「☆ 收藏語錄」就能把彈藥存進這裡。';
+        studyBox.style.display = 'none';
+
+        favBtn.disabled = true;
+        favBtn.classList.remove('is-saved');
+        favBtn.innerText = '☆ 收藏語錄';
+        copyBtn.disabled = true;
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+      }
+
+      favBtn.disabled = false;
+      copyBtn.disabled = false;
+      prevBtn.disabled = currentList.length <= 1;
+      nextBtn.disabled = currentList.length <= 1;
+
+      const item = currentList[currentIndex];
+      const isEng = item.type.includes('英文');
+      const iconChar = item.icon || (isEng ? '🇬🇧' : '💀');
+
+      // 同步更新全螢幕背景圖案與色彩環境
+      updateAmbientEnvironment(iconChar, isEng);
+
+      // 重新觸發圖示彈跳動畫
+      iconEl.style.animation = 'none';
+      void iconEl.offsetWidth;
+      iconEl.style.animation = 'popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+      iconEl.innerText = iconChar;
+
+      cueEl.innerText = item.cue || '今日精選';
+      document.getElementById('item-counter').innerText = `${currentIndex + 1} / ${currentList.length}`;
+      document.getElementById('item-type').innerText = item.type;
+      document.getElementById('item-title').innerText = item.title;
+      document.getElementById('item-desc').innerText = item.desc;
+
+      if (item.study) {
+        document.getElementById('item-study-text').innerText = item.study;
+        studyBox.style.display = 'block';
+      } else {
+        studyBox.style.display = 'none';
+      }
+
+      if (isItemFavorited(item)) {
+        favBtn.classList.add('is-saved');
+        favBtn.innerText = '⭐ 已收藏';
+      } else {
+        favBtn.classList.remove('is-saved');
+        favBtn.innerText = '☆ 收藏語錄';
+      }
+    }
+
+    function nextItem() {
+      if (currentList.length === 0) return;
+      currentIndex = (currentIndex + 1) % currentList.length;
+      renderCurrent();
+    }
+
+    function prevItem() {
+      if (currentList.length === 0) return;
+      currentIndex = (currentIndex - 1 + currentList.length) % currentList.length;
+      renderCurrent();
+    }
+
+    function copyText() {
+      if (currentList.length === 0) return;
+      const item = currentList[currentIndex];
+      let textToCopy = `${item.icon || ''} ${item.title}\n\n${item.desc}`;
+      if (item.study) {
+        textToCopy += `\n\n【英文學習筆記】\n${item.study}`;
+      }
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        showToast('📋 已複製到剪貼簿，去吧！');
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
